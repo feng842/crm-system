@@ -1,0 +1,102 @@
+{
+  "customers": [
+    {
+      "id": "a1b2c3d4",
+      "name": "张伟",
+      "company": "宁波精达机械",
+      "position": "采购经理",
+      "phone": "13905740001",
+      "source": "天眼查",
+      "status": "沟通中",
+      "nextContact": "2026-06-01",
+      "notes": "对WorkBuddy感兴趣，预算198元/月在考虑",
+      "createdAt": "2026-05-20",
+      "updatedAt": "2026-05-28T10:30:00.000Z"
+    },
+    {
+      "id": "b2c3d4e5",
+      "name": "李芳",
+      "company": "绍兴恒通科技",
+      "position": "技术总监",
+      "phone": "13857580002",
+      "source": "探迹",
+      "status": "已报价",
+      "nextContact": "2026-05-30",
+      "notes": "已发报价单，等回复",
+      "createdAt": "2026-05-18",
+      "updatedAt": "2026-05-26T14:00:00.000Z"
+    },
+    {
+      "id": "c3d4e5f6",
+      "name": "王建国",
+      "company": "浙江鼎力电气",
+      "position": "总经理",
+      "phone": "13705840003",
+      "source": "转介绍",
+      "status": "新线索",
+      "nextContact": "2026-05-29",
+      "notes": "朋友介绍的，做ERP的",
+      "createdAt": "2026-05-28",
+      "updatedAt": "2026-05-28T09:00:00.000Z"
+    },
+    {
+      "id": "d4e5f6a7",
+      "name": "陈小明",
+      "company": "宁波华翔电子",
+      "position": "IT主管",
+      "phone": "13605740004",
+      "source": "展会",
+      "status": "已成交",
+      "notes": "已签约，年付198×5用户",
+      "createdAt": "2026-05-10",
+      "updatedAt": "2026-05-25T16:00:00.000Z"
+    }
+  ],
+  "followups": [
+    {
+      "id": "f1a1b2c3",
+      "customerId": "a1b2c3d4",
+      "date": "2026-05-28",
+      "method": "电话",
+      "content": "首次联系，介绍了WorkBuddy的核心功能，对方表示需要和团队商量一下",
+      "nextPlan": "周四前发一份产品介绍PDF",
+      "createdAt": "2026-05-28T10:30:00.000Z"
+    },
+    {
+      "id": "f2b2c3d4",
+      "customerId": "a1b2c3d4",
+      "date": "2026-05-20",
+      "method": "微信",
+      "content": "通过天眼查找到联系方式，加了微信打招呼，对方回复比较积极",
+      "nextPlan": "约电话深入沟通",
+      "createdAt": "2026-05-20T15:00:00.000Z"
+    },
+    {
+      "id": "f3c3d4e5",
+      "customerId": "b2c3d4e5",
+      "date": "2026-05-26",
+      "method": "拜访",
+      "content": "去对方公司做了产品演示，李总监对AI助手功能很认可，提到他们正在找替代方案",
+      "nextPlan": "发正式报价单，跟进预算审批",
+      "createdAt": "2026-05-26T14:00:00.000Z"
+    },
+    {
+      "id": "f4d4e5f6",
+      "customerId": "d4e5f6a7",
+      "date": "2026-05-25",
+      "method": "微信",
+      "content": "确认签约，已收到首年款项，安排了周三的培训时间",
+      "nextPlan": "周三下午2点远程培训",
+      "createdAt": "2026-05-25T16:00:00.000Z"
+    },
+    {
+      "id": "f5e5f6a7",
+      "customerId": "d4e5f6a7",
+      "date": "2026-05-18",
+      "method": "电话",
+      "content": "对方主动联系，说对比了3家产品选了我们的，价格认可",
+      "nextPlan": "走合同流程",
+      "createdAt": "2026-05-18T11:00:00.000Z"
+    }
+  ]
+}

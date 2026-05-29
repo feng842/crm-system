@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>客户跟踪管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f0f2f5;--card:#fff;--border:#e5e7eb;--text:#111827;--text2:#6b7280;
+  --pri:#4f46e5;--pri-h:#4338ca;--pri-l:#eef2ff;--danger:#ef4444;--danger-l:#fef2f2;
+  --ok:#10b981;--ok-l:#ecfdf5;--warn:#f59e0b;--warn-l:#fffbeb;
+  --info:#3b82f6;--info-l:#eff6ff;
+  --sh:0 1px 3px rgba(0,0,0,.08);--sh2:0 4px 12px rgba(0,0,0,.1);
+  --r:10px;--r2:6px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+#login-screen{display:flex;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%)}
+.login-card{background:var(--card);padding:40px 36px;border-radius:var(--r);box-shadow:var(--sh2);width:380px;text-align:center}
+.login-card h1{font-size:24px;margin-bottom:6px}
+.login-card p{color:var(--text2);font-size:14px;margin-bottom:24px}
+.login-card input{width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:var(--r2);font-size:15px;outline:none;text-align:center;letter-spacing:4px}
+.login-card input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-l)}
+.login-card .btn{width:100%;margin-top:16px;padding:12px;font-size:15px}
+.login-card .error{color:var(--danger);font-size:13px;margin-top:10px;min-height:20px}
+
+#app-screen{display:none;flex-direction:column;height:100vh}
+.toolbar{background:var(--card);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.toolbar h1{font-size:17px;font-weight:700}
+.toolbar-right{display:flex;gap:8px;align-items:center}
+
+.btn{padding:7px 16px;border:none;border-radius:var(--r2);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+.btn-pri{background:var(--pri);color:#fff}.btn-pri:hover{background:var(--pri-h)}
+.btn-out{background:transparent;border:1px solid var(--border);color:var(--text)}.btn-out:hover{background:var(--bg)}
+.btn-ghost{background:transparent;color:var(--text2)}.btn-ghost:hover{color:var(--text);background:var(--bg)}
+.btn-danger{background:transparent;color:var(--danger);border:1px solid transparent}.btn-danger:hover{background:var(--danger-l);border-color:var(--danger)}
+.btn-sm{padding:4px 10px;font-size:12px}
+
+.stats-bar{padding:12px 20px;display:flex;gap:12px;flex-shrink:0;overflow-x:auto}
+.stat-card{background:var(--card);border-radius:var(--r);padding:12px 18px;min-width:110px;box-shadow:var(--sh);text-align:center;cursor:pointer;transition:all .15s;border:2px solid transparent;white-space:nowrap}
+.stat-card:hover{box-shadow:var(--sh2)}
+.stat-card.active{border-color:var(--pri);background:var(--pri-l)}
+.stat-card .num{font-size:26px;font-weight:700}
+.stat-card .label{font-size:12px;color:var(--text2);margin-top:2px}
+.stat-card.danger{background:var(--danger-l)}.stat-card.danger .num{color:var(--danger)}
+.stat-card.ok{background:var(--ok-l)}.stat-card.ok .num{color:var(--ok)}
+.stat-card.info{background:var(--info-l)}.stat-card.info .num{color:var(--info)}
+
+.main{padding:20px;display:flex;gap:20px;flex:1;overflow:hidden}
+.left{width:380px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.search-box{position:relative}
+.search-box input{width:100%;padding:10px 36px 10px 14px;border:1px solid var(--border);border-radius:var(--r2);font-size:14px;outline:none;background:var(--card)}
+.search-box input:focus{border-color:var(--pri)}
+.search-box .icon{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--text2);font-size:14px}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap}
+.filter-chip{padding:4px 12px;border-radius:20px;font-size:12px;border:1px solid var(--border);cursor:pointer;background:var(--card);transition:all .15s;white-space:nowrap}
+.filter-chip:hover{background:var(--pri-l)}
+.filter-chip.active{background:var(--pri);color:#fff;border-color:var(--pri)}
+.customer-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.cust-item{padding:12px 14px;background:var(--card);border-radius:var(--r);cursor:pointer;border:2px solid transparent;transition:all .15s;box-shadow:var(--sh)}
+.cust-item:hover{box-shadow:var(--sh2)}
+.cust-item.active{border-color:var(--pri);background:var(--pri-l)}
+.cust-item .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.cust-item .cname{font-weight:600;font-size:15px}
+.cust-item .ccompany{font-size:13px;color:var(--text2)}
+.cust-item .meta{display:flex;gap:8px;font-size:12px;color:var(--text2);margin-top:4px}
+.cust-item .overdue-tag{color:var(--danger);font-weight:600}
+
+.right{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-right:4px}
+.detail-header{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
+.detail-header .top-row{display:flex;justify-content:space-between;align-items:flex-start}
+.detail-header h2{font-size:20px;margin-bottom:4px}
+.detail-header .dcompany{font-size:14px;color:var(--text2);margin-bottom:10px}
+.detail-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--text2)}
+.detail-meta span{display:flex;align-items:center;gap:4px}
+.detail-actions{display:flex;gap:6px;margin-top:12px}
+
+.followup-section{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
+.followup-section h3{font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.followup-list{display:flex;flex-direction:column;gap:10px}
+.fu-item{position:relative;padding:12px 16px;background:var(--bg);border-radius:var(--r2);border-left:3px solid var(--pri)}
+.fu-item .fu-top{display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px;color:var(--text2)}
+.fu-item .fu-top .method{font-weight:600;color:var(--pri)}
+.fu-item .fu-content{font-size:14px;line-height:1.6;margin-bottom:4px}
+.fu-item .fu-next{font-size:12px;color:var(--text2);background:var(--warn-l);padding:4px 8px;border-radius:4px;display:inline-block;margin-top:4px}
+
+.empty{text-align:center;padding:60px 20px;color:var(--text2)}
+.empty .big{font-size:48px;margin-bottom:10px}
+
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:var(--r);padding:28px;width:480px;max-height:85vh;overflow-y:auto;box-shadow:var(--sh2)}
+.modal h3{font-size:17px;margin-bottom:20px}
+.modal .field{margin-bottom:14px}
+.modal .field label{display:block;font-size:13px;font-weight:500;margin-bottom:5px;color:var(--text2)}
+.modal .field input,.modal .field select,.modal .field textarea{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r2);font-size:14px;outline:none;background:var(--bg)}
+.modal .field input:focus,.modal .field select:focus,.modal .field textarea:focus{border-color:var(--pri)}
+.modal .field textarea{resize:vertical;min-height:60px}
+.modal .field-row{display:flex;gap:10px}
+.modal .field-row .field{flex:1}
+.modal .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+
+.status-tag{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.status-新线索{background:#eff6ff;color:#2563eb}
+.status-已联系{background:#fef3c7;color:#d97706}
+.status-沟通中{background:#eef2ff;color:#4f46e5}
+.status-已报价{background:#fce7f3;color:#db2777}
+.status-已成交{background:#ecfdf5;color:#059669}
+.status-已流失{background:#f3f4f6;color:#6b7280}
+
+.toast{position:fixed;top:20px;right:20px;z-index:9999;padding:10px 18px;border-radius:var(--r2);font-size:13px;color:#fff;animation:slideIn .3s;display:none}
+.toast.show{display:block}
+.toast.success{background:var(--ok)}
+.toast.error{background:var(--danger)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:#ddd;border-radius:10px}
+
+.sync-notice{background:var(--warn-l);border:1px solid var(--warn);border-radius:var(--r2);padding:8px 14px;font-size:12px;color:#92400e;margin-bottom:12px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.sync-notice button{background:var(--warn);color:#fff;border:none;padding:3px 10px;border-radius:4px;font-size:11px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <h1>客户跟踪系统</h1>
+    <p>输入团队密码进入</p>
+    <input type="password" id="login-pwd" placeholder="输入密码" autofocus onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn btn-pri" onclick="doLogin()">登 录</button>
+    <div class="error" id="login-error"></div>
+  </div>
+</div>
+
+<div id="app-screen">
+  <div class="toolbar">
+    <div style="display:flex;align-items:center;gap:8px">
+      <h1>客户跟踪系统</h1>
+      <span style="font-size:11px;color:var(--text2)">v2 · 本地存储 · 数据在浏览器</span>
+    </div>
+    <div class="toolbar-right">
+      <button class="btn btn-out btn-sm" onclick="doExport()">导出备份</button>
+      <button class="btn btn-out btn-sm" onclick="doMerge()">合并数据</button>
+      <button class="btn btn-pri btn-sm" onclick="showAddCustomer()">+ 添加客户</button>
+    </div>
+  </div>
+  <div class="stats-bar" id="stats-bar"></div>
+  <div class="main">
+    <div class="left">
+      <div class="sync-notice" id="sync-banner" style="display:none">
+        <span>共 <b id="sync-total">0</b> 条数据 · 每日下班前导出备份</span>
+        <div>
+          <button onclick="doExport()">导出</button>
+          <button onclick="doMerge()" style="margin-left:4px">合并导入</button>
+        </div>
+      </div>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="搜索姓名 / 公司 / 电话..." oninput="renderCustomerList()">
+        <span class="icon">&#x1F50D;</span>
+      </div>
+      <div class="filter-row" id="filter-row"></div>
+      <div class="customer-list" id="customer-list">
+        <div class="empty"><div class="big">&#x1F4ED;</div>暂无客户，点击右上角添加</div>
+      </div>
+    </div>
+    <div class="right" id="detail-panel">
+      <div class="empty"><div class="big">&#x1F448;</div>选择一个客户查看详情</div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-overlay" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="onImportFile(event)">
+<input type="file" id="merge-file" accept=".json" style="display:none" onchange="onMergeFile(event)">
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== Config ==========
+const PASSWORD = 'crm888';
+const DB_KEY = 'crm_database';
+const PWD_KEY = 'crm_pwd';
+
+// ========== State ==========
+let customers = [];
+let followups = {};
+let selectedId = null;
+let currentFilter = '全部';
+
+// ========== Storage ==========
+function saveDB() {
+  localStorage.setItem(DB_KEY, JSON.stringify({ customers, followups }));
+  document.getElementById('sync-total').textContent = customers.length;
+}
+
+function loadDB() {
+  const raw = localStorage.getItem(DB_KEY);
+  if (raw) {
+    const data = JSON.parse(raw);
+    customers = data.customers || [];
+    followups = data.followups || {};
+  } else {
+    // Seed demo data on first load
+    const t = Date.now();
+    customers = [
+      { id:'c1', name:'张伟', company:'宁波精达机械有限公司', position:'采购经理', phone:'13905740001', source:'天眼查', status:'沟通中', nextContact:'2026-06-01', notes:'对WorkBuddy感兴趣，预算198元/月在考虑', createdAt:t-7*86400000 },
+      { id:'c2', name:'李芳', company:'绍兴恒通科技有限公司', position:'技术总监', phone:'13857580002', source:'探迹', status:'已报价', nextContact:'2026-05-30', notes:'已发报价单，等回复', createdAt:t-5*86400000 },
+      { id:'c3', name:'王建国', company:'浙江鼎力电气有限公司', position:'总经理', phone:'13705840003', source:'转介绍', status:'新线索', nextContact:new Date().toISOString().slice(0,10), notes:'朋友介绍，做ERP的', createdAt:t-3*86400000 },
+      { id:'c4', name:'陈小明', company:'宁波华翔电子股份有限公司', position:'IT经理', phone:'13605840004', source:'展会', status:'已成交', notes:'签约WorkBuddy年付', createdAt:t-10*86400000 },
+    ];
+    followups = {
+      'c1': [
+        { id:'f1', customerId:'c1', date:'2026-05-28', method:'电话', content:'首次联系，介绍了WorkBuddy核心功能，对方表示需要和团队商量，对AI桌面助手的概念感兴趣', nextPlan:'周四前发产品介绍PDF', nextContactDate:'2026-06-01' },
+        { id:'f2', customerId:'c1', date:'2026-05-20', method:'微信', content:'通过天眼查找到联系方式，加了微信打招呼，对方回复了', nextPlan:'约电话沟通', nextContactDate:'2026-05-28' },
+      ],
+      'c2': [
+        { id:'f3', customerId:'c2', date:'2026-05-26', method:'拜访', content:'去绍兴拜访了李总监，展示了产品demo，对方对ERP对接功能比较关注', nextPlan:'整理报价方案', nextContactDate:'2026-05-30' },
+      ],
+      'c4': [
+        { id:'f4', customerId:'c4', date:'2026-05-15', method:'电话', content:'签约确认，年付优惠方案已确认，合同已盖章回传', nextPlan:'安排开通培训', nextContactDate:'' },
+        { id:'f5', customerId:'c4', date:'2026-05-10', method:'微信', content:'发了合同电子版，对方确认条款没问题', nextPlan:'等待盖章回传', nextContactDate:'2026-05-15' },
+      ],
+    };
+    saveDB();
+  }
+}
+
+// ========== Toast ==========
+function toast(msg, type) {
+  type = type || 'success';
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  setTimeout(function(){ el.className = 'toast'; }, 3000);
+}
+
+// ========== Login ==========
+function doLogin() {
+  var pwd = document.getElementById('login-pwd').value;
+  if (pwd === PASSWORD) {
+    localStorage.setItem(PWD_KEY, pwd);
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'flex';
+    document.getElementById('sync-banner').style.display = 'flex';
+    loadDB();
+    refreshAll();
+  } else {
+    document.getElementById('login-error').textContent = '密码错误';
+  }
+}
+
+// ========== Refresh ==========
+function refreshAll() {
+  document.getElementById('sync-total').textContent = customers.length;
+  renderStats();
+  renderCustomerList();
+  if (selectedId) renderDetail();
+}
+
+function getFiltered() {
+  var q = (document.getElementById('search-input').value || '').toLowerCase();
+  var today = new Date().toISOString().slice(0, 10);
+  return customers.filter(function(c) {
+    if (currentFilter === '逾期未跟进') return c.nextContact && c.nextContact < today && c.status !== '已成交' && c.status !== '已流失';
+    if (currentFilter === '今日待跟进') return c.nextContact === today && c.status !== '已成交' && c.status !== '已流失';
+    if (currentFilter !== '全部' && c.status !== currentFilter) return false;
+    if (q) {
+      var hay = ((c.name||'') + (c.company||'') + (c.phone||'')).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+// ========== Stats ==========
+function renderStats() {
+  var today = new Date().toISOString().slice(0, 10);
+  var stats = {
+    '全部': customers.length,
+    '新线索': 0, '已联系': 0, '沟通中': 0, '已报价': 0, '已成交': 0, '已流失': 0,
+    '逾期未跟进': 0, '今日待跟进': 0
+  };
+  customers.forEach(function(c) {
+    stats[c.status] = (stats[c.status] || 0) + 1;
+    if (c.nextContact && c.nextContact < today && c.status !== '已成交' && c.status !== '已流失') stats['逾期未跟进']++;
+    if (c.nextContact === today && c.status !== '已成交' && c.status !== '已流失') stats['今日待跟进']++;
+  });
+  var clsMap = { '已成交': 'ok', '逾期未跟进': 'danger', '今日待跟进': 'info' };
+  var order = ['全部','新线索','已联系','沟通中','已报价','已成交','已流失','逾期未跟进','今日待跟进'];
+  document.getElementById('stats-bar').innerHTML = order.map(function(k) {
+    return '<div class="stat-card ' + (clsMap[k]||'') + ' ' + (currentFilter===k?'active':'') + '" onclick="setFilter(\'' + k + '\')">'
+      + '<div class="num">' + (stats[k]||0) + '</div><div class="label">' + k + '</div></div>';
+  }).join('');
+  document.getElementById('filter-row').innerHTML = order.map(function(k) {
+    return '<div class="filter-chip ' + (currentFilter===k?'active':'') + '" onclick="setFilter(\'' + k + '\')">' + k + '</div>';
+  }).join('');
+}
+
+function setFilter(key) {
+  currentFilter = key;
+  renderStats();
+  renderCustomerList();
+}
+
+// ========== Customer List ==========
+function renderCustomerList() {
+  var list = getFiltered();
+  var today = new Date().toISOString().slice(0, 10);
+  var el = document.getElementById('customer-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="big">&#x1F4ED;</div>暂无匹配客户</div>';
+    return;
+  }
+  el.innerHTML = list.map(function(c) {
+    var isOverdue = c.nextContact && c.nextContact < today && c.status !== '已成交' && c.status !== '已流失';
+    var fuCount = (followups[c.id] || []).length;
+    return '<div class="cust-item ' + (selectedId===c.id?'active':'') + '" onclick="selectCustomer(\'' + c.id + '\')">'
+      + '<div class="top"><span class="cname">' + esc(c.name) + '</span><span class="status-tag status-' + c.status + '">' + c.status + '</span></div>'
+      + '<div class="ccompany">' + esc(c.company) + (c.position ? '  · ' + esc(c.position) : '') + '</div>'
+      + '<div class="meta">'
+      + '<span>' + fuCount + '条跟进</span>'
+      + (c.nextContact ? '<span>下次: ' + c.nextContact + '</span>' : '')
+      + (isOverdue ? '<span class="overdue-tag">已逾期</span>' : '')
+      + '</div></div>';
+  }).join('');
+}
+
+function selectCustomer(id) {
+  selectedId = id;
+  renderCustomerList();
+  renderDetail();
+}
+
+// ========== Detail ==========
+function renderDetail() {
+  if (!selectedId) return;
+  var c = customers.filter(function(x){ return x.id===selectedId; })[0];
+  if (!c) return;
+  var fus = followups[c.id] || [];
+  var today = new Date().toISOString().slice(0, 10);
+  var isOverdue = c.nextContact && c.nextContact < today && c.status !== '已成交' && c.status !== '已流失';
+  var isToday = c.nextContact === today;
+
+  document.getElementById('detail-panel').innerHTML =
+    '<div class="detail-header">'
+    + '<div class="top-row"><div>'
+    + '<h2>' + esc(c.name) + '</h2>'
+    + '<div class="dcompany">' + esc(c.company) + (c.position ? ' · ' + esc(c.position) : '') + '</div>'
+    + '</div>'
+    + '<span class="status-tag status-' + c.status + '">' + c.status + '</span></div>'
+    + '<div class="detail-meta">'
+    + (c.phone ? '<span>' + esc(c.phone) + '</span>' : '')
+    + (c.source ? '<span>' + esc(c.source) + '</span>' : '')
+    + (c.nextContact ? '<span>下次联系: ' + c.nextContact + (isOverdue?' 已逾期':isToday?' 今天':'') + '</span>' : '')
+    + '</div>'
+    + (c.notes ? '<div style="margin-top:10px;font-size:13px;color:var(--text2)">' + esc(c.notes) + '</div>' : '')
+    + '<div class="detail-actions">'
+    + '<button class="btn btn-out btn-sm" onclick="showEditCustomer(\'' + c.id + '\')">编辑</button>'
+    + '<button class="btn btn-pri btn-sm" onclick="showAddFollowup(\'' + c.id + '\')">+ 添加跟进</button>'
+    + '<button class="btn btn-danger btn-sm" onclick="deleteCustomer(\'' + c.id + '\')">删除</button>'
+    + '</div></div>'
+    + '<div class="followup-section">'
+    + '<h3>跟进记录 (' + fus.length + ')</h3>'
+    + '<div class="followup-list">'
+    + (fus.length === 0 ? '<div class="empty" style="padding:30px"><div style="font-size:32px">&#x1F4ED;</div>暂无跟进记录</div>' :
+      fus.map(function(f) {
+        return '<div class="fu-item"><div class="fu-top"><span class="method">' + (f.method || '电话') + '</span><span>' + (f.date || '') + '</span></div>'
+          + '<div class="fu-content">' + esc(f.content || '') + '</div>'
+          + (f.nextPlan ? '<div class="fu-next">下一步: ' + esc(f.nextPlan) + '</div>' : '')
+          + '</div>';
+      }).join(''))
+    + '</div></div>';
+}
+
+// ========== Modals ==========
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+
+function showAddCustomer() {
+  document.getElementById('modal-content').innerHTML =
+    '<h3>添加客户</h3>'
+    + '<div class="field"><label>姓名 *</label><input id="f-name" autofocus></div>'
+    + '<div class="field"><label>公司 *</label><input id="f-company"></div>'
+    + '<div class="field-row"><div class="field"><label>职位</label><input id="f-position"></div>'
+    + '<div class="field"><label>电话</label><input id="f-phone"></div></div>'
+    + '<div class="field-row"><div class="field"><label>来源</label>'
+    + '<select id="f-source"><option value="">--</option><option>天眼查</option><option>探迹</option><option>转介绍</option><option>展会</option><option>其他</option></select></div>'
+    + '<div class="field"><label>状态</label>'
+    + '<select id="f-status"><option>新线索</option><option>已联系</option><option>沟通中</option><option>已报价</option><option>已成交</option><option>已流失</option></select></div></div>'
+    + '<div class="field"><label>下次联系日期</label><input type="date" id="f-next-contact"></div>'
+    + '<div class="field"><label>备注</label><textarea id="f-notes" rows="2"></textarea></div>'
+    + '<div class="btns"><button class="btn btn-ghost" onclick="closeModal()">取消</button>'
+    + '<button class="btn btn-pri" onclick="saveCustomer()">保存</button></div>';
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function saveCustomer() {
+  var name = document.getElementById('f-name').value.trim();
+  var company = document.getElementById('f-company').value.trim();
+  if (!name || !company) { toast('姓名和公司必填', 'error'); return; }
+  customers.unshift({
+    id: 'c' + Date.now() + Math.random().toString(36).slice(2,6),
+    name: name,
+    company: company,
+    position: document.getElementById('f-position').value.trim() || '',
+    phone: document.getElementById('f-phone').value.trim() || '',
+    source: document.getElementById('f-source').value,
+    status: document.getElementById('f-status').value,
+    nextContact: document.getElementById('f-next-contact').value || '',
+    notes: document.getElementById('f-notes').value.trim() || '',
+    createdAt: Date.now()
+  });
+  followups[ customers[0].id ] = [];
+  saveDB();
+  closeModal();
+  toast('客户已添加');
+  refreshAll();
+}
+
+function showEditCustomer(id) {
+  var c = customers.filter(function(x){ return x.id===id; })[0];
+  if (!c) return;
+  document.getElementById('modal-content').innerHTML =
+    '<h3>编辑客户</h3>'
+    + '<div class="field"><label>姓名 *</label><input id="f-name" value="' + esc(c.name) + '"></div>'
+    + '<div class="field"><label>公司 *</label><input id="f-company" value="' + esc(c.company) + '"></div>'
+    + '<div class="field-row"><div class="field"><label>职位</label><input id="f-position" value="' + esc(c.position||'') + '"></div>'
+    + '<div class="field"><label>电话</label><input id="f-phone" value="' + esc(c.phone||'') + '"></div></div>'
+    + '<div class="field-row"><div class="field"><label>来源</label>'
+    + '<select id="f-source">' + ['天眼查','探迹','转介绍','展会','其他'].map(function(s){ return '<option ' + (c.source===s?'selected':'') + '>' + s + '</option>'; }).join('') + '<option value="" ' + (!c.source?'selected':'') + '>--</option></select></div>'
+    + '<div class="field"><label>状态</label>'
+    + '<select id="f-status">' + ['新线索','已联系','沟通中','已报价','已成交','已流失'].map(function(s){ return '<option ' + (c.status===s?'selected':'') + '>' + s + '</option>'; }).join('') + '</select></div></div>'
+    + '<div class="field"><label>下次联系日期</label><input type="date" id="f-next-contact" value="' + (c.nextContact||'') + '"></div>'
+    + '<div class="field"><label>备注</label><textarea id="f-notes" rows="2">' + esc(c.notes||'') + '</textarea></div>'
+    + '<div class="btns"><button class="btn btn-ghost" onclick="closeModal()">取消</button>'
+    + '<button class="btn btn-pri" onclick="updateCustomer(\'' + id + '\')">保存</button></div>';
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function updateCustomer(id) {
+  var c = customers.filter(function(x){ return x.id===id; })[0];
+  if (!c) return;
+  var name = document.getElementById('f-name').value.trim();
+  var company = document.getElementById('f-company').value.trim();
+  if (!name || !company) { toast('姓名和公司必填', 'error'); return; }
+  c.name = name; c.company = company;
+  c.position = document.getElementById('f-position').value.trim() || '';
+  c.phone = document.getElementById('f-phone').value.trim() || '';
+  c.source = document.getElementById('f-source').value;
+  c.status = document.getElementById('f-status').value;
+  c.nextContact = document.getElementById('f-next-contact').value || '';
+  c.notes = document.getElementById('f-notes').value.trim() || '';
+  saveDB();
+  closeModal();
+  toast('客户已更新');
+  refreshAll();
+}
+
+function deleteCustomer(id) {
+  if (!confirm('确定删除该客户及所有跟进记录？')) return;
+  customers = customers.filter(function(x){ return x.id !== id; });
+  delete followups[id];
+  if (selectedId === id) selectedId = null;
+  saveDB();
+  toast('已删除');
+  refreshAll();
+}
+
+function showAddFollowup(customerId) {
+  document.getElementById('modal-content').innerHTML =
+    '<h3>添加跟进记录</h3>'
+    + '<div class="field-row"><div class="field"><label>日期</label><input type="date" id="f-fu-date" value="' + new Date().toISOString().slice(0,10) + '"></div>'
+    + '<div class="field"><label>方式</label><select id="f-fu-method"><option>电话</option><option>微信</option><option>拜访</option><option>邮件</option><option>其他</option></select></div></div>'
+    + '<div class="field"><label>沟通内容</label><textarea id="f-fu-content" rows="3"></textarea></div>'
+    + '<div class="field"><label>下一步计划</label><input id="f-fu-next-plan"></div>'
+    + '<div class="field"><label>下次联系日期</label><input type="date" id="f-fu-next-date"></div>'
+    + '<div class="btns"><button class="btn btn-ghost" onclick="closeModal()">取消</button>'
+    + '<button class="btn btn-pri" onclick="saveFollowup(\'' + customerId + '\')">保存</button></div>';
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function saveFollowup(customerId) {
+  if (!followups[customerId]) followups[customerId] = [];
+  followups[customerId].push({
+    id: 'f' + Date.now() + Math.random().toString(36).slice(2,6),
+    customerId: customerId,
+    date: document.getElementById('f-fu-date').value || '',
+    method: document.getElementById('f-fu-method').value,
+    content: document.getElementById('f-fu-content').value.trim() || '',
+    nextPlan: document.getElementById('f-fu-next-plan').value.trim() || '',
+    nextContactDate: document.getElementById('f-fu-next-date').value || '',
+  });
+  // Update customer's next contact date
+  var nd = document.getElementById('f-fu-next-date').value;
+  var c = customers.filter(function(x){ return x.id===customerId; })[0];
+  if (nd && c) c.nextContact = nd;
+  saveDB();
+  closeModal();
+  toast('跟进记录已添加');
+  refreshAll();
+}
+
+// ========== Export / Import ==========
+function doExport() {
+  var data = { version: 2, customers: customers, followups: followups, exportedAt: new Date().toISOString() };
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'crm-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  toast('数据已导出 (' + customers.length + '个客户)');
+}
+
+// 普通导入：完全替换当前数据
+function doImport() {
+  if (!confirm('导入将替换当前所有数据，确定？')) return;
+  document.getElementById('import-file').click();
+}
+
+function onImportFile(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    try {
+      var data = JSON.parse(reader.result);
+      if (!data.customers || !Array.isArray(data.customers)) { toast('无效的备份文件', 'error'); return; }
+      customers = data.customers;
+      followups = data.followups || {};
+      saveDB();
+      selectedId = null;
+      refreshAll();
+      toast('已导入 ' + customers.length + ' 个客户');
+    } catch(err) {
+      toast('文件格式错误', 'error');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// 合并导入：把文件里的客户追加进来，不替换现有数据
+function doMerge() {
+  document.getElementById('merge-file').click();
+}
+
+function onMergeFile(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    try {
+      var data = JSON.parse(reader.result);
+      if (!data.customers || !Array.isArray(data.customers)) { toast('无效文件', 'error'); return; }
+      // Merge: add only customers that don't exist (by name+company)
+      var added = 0, skipped = 0;
+      data.customers.forEach(function(c) {
+        var exists = customers.some(function(ex) {
+          return ex.name === c.name && ex.company === c.company;
+        });
+        if (!exists) {
+          var newId = 'c' + Date.now() + Math.random().toString(36).slice(2,8);
+          c.id = newId;
+          c.createdAt = c.createdAt || Date.now();
+          customers.unshift(c);
+          if (data.followups && data.followups[c.id]) {
+            followups[newId] = data.followups[c.id].map(function(f) {
+              f.customerId = newId;
+              return f;
+            });
+          } else {
+            followups[newId] = [];
+          }
+          added++;
+        } else {
+          skipped++;
+        }
+      });
+      saveDB();
+      selectedId = null;
+      refreshAll();
+      toast('合并完成：新增 ' + added + ' 家，跳过 ' + skipped + ' 家（重复）');
+    } catch(err) {
+      toast('文件格式错误', 'error');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ========== Utils ==========
+function esc(s) {
+  if (!s) return '';
+  var d = document.createElement('div');
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+
+// ========== Init ==========
+if (localStorage.getItem(PWD_KEY) === PASSWORD) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'flex';
+  document.getElementById('sync-banner').style.display = 'flex';
+  loadDB();
+  refreshAll();
+}
+</script>
+</body>
+</html>
